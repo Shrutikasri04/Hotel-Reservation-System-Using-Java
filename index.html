@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grand Vista Hotel — Reservation System</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:      #1a1209;
+  --gold:     #c9a84c;
+  --gold-lt:  #e8c97a;
+  --cream:    #f7f2e8;
+  --paper:    #faf7f1;
+  --warm:     #ede5d4;
+  --muted:    #8a7a62;
+  --border:   #d9cdb8;
+  --red:      #b84040;
+  --green:    #3d7a5a;
+  --blue:     #3a5f8a;
+  --shadow:   0 4px 24px rgba(26,18,9,.10);
+  --shadow-lg:0 12px 48px rgba(26,18,9,.16);
+}
+
+* { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  font-family:'DM Mono',monospace;
+  background:var(--cream);
+  color:var(--ink);
+  min-height:100vh;
+}
+
+/* ── HEADER ─────────────────────────────────────────────────── */
+header {
+  background:var(--ink);
+  padding:0 40px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  height:72px;
+  position:sticky; top:0; z-index:100;
+}
+.logo {
+  font-family:'Cormorant Garamond',serif;
+  font-size:22px; font-weight:300; letter-spacing:.12em;
+  color:var(--gold);
+  display:flex; align-items:center; gap:12px;
+}
+.logo span { font-size:11px; color:var(--muted); letter-spacing:.3em; text-transform:uppercase; display:block; margin-top:2px; }
+.header-date { font-size:11px; color:var(--muted); letter-spacing:.12em; }
+
+/* ── LAYOUT ──────────────────────────────────────────────────── */
+.layout { display:grid; grid-template-columns:220px 1fr; min-height:calc(100vh - 72px); }
+
+/* ── SIDEBAR ─────────────────────────────────────────────────── */
+aside {
+  background:var(--paper);
+  border-right:1px solid var(--border);
+  padding:32px 0;
+}
+.nav-section { margin-bottom:32px; }
+.nav-label {
+  font-size:9px; letter-spacing:.3em; text-transform:uppercase;
+  color:var(--muted); padding:0 24px 10px;
+}
+.nav-item {
+  display:flex; align-items:center; gap:10px;
+  padding:10px 24px; cursor:pointer;
+  font-size:12px; letter-spacing:.06em;
+  color:var(--muted); transition:all .2s;
+  border-left:3px solid transparent;
+}
+.nav-item:hover { color:var(--ink); background:var(--warm); }
+.nav-item.active { color:var(--ink); border-left-color:var(--gold); background:var(--warm); font-weight:500; }
+.nav-icon { font-size:16px; width:20px; text-align:center; }
+
+/* ── MAIN ────────────────────────────────────────────────────── */
+main { padding:40px; overflow-y:auto; }
+
+.page { display:none; animation:fadeIn .3s ease; }
+.page.active { display:block; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.page-title {
+  font-family:'Cormorant Garamond',serif;
+  font-size:32px; font-weight:300; color:var(--ink);
+  margin-bottom:6px;
+}
+.page-subtitle { font-size:11px; color:var(--muted); letter-spacing:.1em; margin-bottom:32px; }
+
+/* ── STAT CARDS ──────────────────────────────────────────────── */
+.stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; margin-bottom:40px; }
+.stat-card {
+  background:var(--paper);
+  border:1px solid var(--border);
+  border-radius:4px; padding:24px 20px;
+  position:relative; overflow:hidden;
+}
+.stat-card::after {
+  content:''; position:absolute; top:0; left:0; right:0; height:3px;
+  background:var(--gold);
+}
+.stat-value { font-size:28px; font-weight:500; margin-bottom:6px; }
+.stat-label { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); }
+.stat-card.green::after { background:var(--green); }
+.stat-card.blue::after  { background:var(--blue); }
+.stat-card.red::after   { background:var(--red); }
+
+/* ── TABLES ──────────────────────────────────────────────────── */
+.card {
+  background:var(--paper);
+  border:1px solid var(--border);
+  border-radius:4px; margin-bottom:28px;
+  overflow:hidden;
+}
+.card-header {
+  padding:18px 24px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.card-title { font-size:12px; letter-spacing:.12em; text-transform:uppercase; font-weight:500; }
+.badge {
+  font-size:10px; padding:3px 10px; border-radius:20px;
+  letter-spacing:.06em;
+}
+.badge-gold    { background:#fdf3d8; color:#8a6a20; border:1px solid #e8c97a; }
+.badge-green   { background:#e8f4ee; color:var(--green); border:1px solid #a8d4bb; }
+.badge-red     { background:#fce8e8; color:var(--red); border:1px solid #e8a8a8; }
+.badge-blue    { background:#e8eef6; color:var(--blue); border:1px solid #a8bcd4; }
+.badge-gray    { background:var(--warm); color:var(--muted); border:1px solid var(--border); }
+
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th {
+  background:var(--cream); padding:10px 16px;
+  text-align:left; font-weight:500;
+  font-size:10px; letter-spacing:.15em; text-transform:uppercase;
+  color:var(--muted); border-bottom:1px solid var(--border);
+}
+td { padding:12px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:var(--warm); }
+.room-num {
+  font-family:'Cormorant Garamond',serif; font-size:18px;
+  color:var(--gold); font-weight:600;
+}
+.price { font-weight:500; }
+
+/* ── FORMS ───────────────────────────────────────────────────── */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.form-group { display:flex; flex-direction:column; gap:6px; }
+.form-group.full { grid-column:1/-1; }
+label { font-size:10px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); }
+input, select, textarea {
+  background:var(--cream);
+  border:1px solid var(--border);
+  border-radius:3px; padding:10px 14px;
+  font-family:'DM Mono',monospace; font-size:12px;
+  color:var(--ink); outline:none; transition:border-color .2s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(201,168,76,.12);
+}
+textarea { resize:vertical; min-height:80px; }
+
+.btn {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:11px 24px; border-radius:3px; border:none;
+  font-family:'DM Mono',monospace; font-size:12px; letter-spacing:.06em;
+  cursor:pointer; transition:all .2s; font-weight:500;
+}
+.btn-primary { background:var(--ink); color:var(--gold); }
+.btn-primary:hover { background:#2d2015; }
+.btn-gold { background:var(--gold); color:var(--ink); }
+.btn-gold:hover { background:var(--gold-lt); }
+.btn-ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+.btn-ghost:hover { border-color:var(--gold); color:var(--gold); }
+.btn-danger { background:var(--red); color:#fff; }
+.btn-sm { padding:6px 14px; font-size:11px; }
+
+.form-actions { display:flex; gap:12px; margin-top:28px; }
+
+/* ── ROOMS GRID ──────────────────────────────────────────────── */
+.rooms-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:20px; }
+.room-card {
+  background:var(--paper); border:1px solid var(--border);
+  border-radius:4px; padding:24px; position:relative;
+  transition:box-shadow .2s;
+}
+.room-card:hover { box-shadow:var(--shadow); }
+.room-card-num {
+  font-family:'Cormorant Garamond',serif;
+  font-size:40px; font-weight:300; color:var(--gold); line-height:1;
+}
+.room-card-type { font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-bottom:16px; }
+.room-card-price { font-size:20px; font-weight:500; margin-bottom:4px; }
+.room-card-amenities { font-size:11px; color:var(--muted); line-height:1.6; margin-bottom:16px; }
+.room-avail {
+  position:absolute; top:16px; right:16px;
+  width:10px; height:10px; border-radius:50%;
+}
+.room-avail.yes { background:var(--green); box-shadow:0 0 0 3px rgba(61,122,90,.2); }
+.room-avail.no  { background:var(--red);   box-shadow:0 0 0 3px rgba(184,64,64,.2); }
+
+/* ── TOAST ───────────────────────────────────────────────────── */
+#toast {
+  position:fixed; bottom:32px; right:32px;
+  background:var(--ink); color:var(--gold);
+  padding:14px 24px; border-radius:4px;
+  font-size:12px; letter-spacing:.06em;
+  transform:translateY(80px); opacity:0;
+  transition:all .3s; z-index:999;
+  border-left:3px solid var(--gold);
+}
+#toast.show { transform:translateY(0); opacity:1; }
+#toast.error { border-left-color:var(--red); color:#ff9999; }
+
+/* ── DIVIDER ─────────────────────────────────────────────────── */
+.divider { height:1px; background:var(--border); margin:32px 0; }
+.section-label {
+  font-size:10px; letter-spacing:.25em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:20px;
+}
+
+/* ── ACTION ROW ──────────────────────────────────────────────── */
+.action-row { display:flex; gap:8px; }
+
+/* ── SEARCH BOX ──────────────────────────────────────────────── */
+.search-row { display:flex; gap:12px; align-items:flex-end; margin-bottom:24px; }
+.search-row .form-group { flex:1; margin:0; }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media(max-width:900px){
+  .layout { grid-template-columns:1fr; }
+  aside { display:none; }
+  .stats-grid { grid-template-columns:1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div>
+      ✦ Grand Vista Hotel
+      <span>Reservation Management System</span>
+    </div>
+  </div>
+  <div class="header-date" id="headerDate"></div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="nav-section">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item active" onclick="showPage('dashboard')"><span class="nav-icon">◈</span> Dashboard</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Operations</div>
+      <div class="nav-item" onclick="showPage('rooms')"><span class="nav-icon">⊞</span> Rooms</div>
+      <div class="nav-item" onclick="showPage('guests')"><span class="nav-icon">◎</span> Guests</div>
+      <div class="nav-item" onclick="showPage('reservations')"><span class="nav-icon">◉</span> Reservations</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Actions</div>
+      <div class="nav-item" onclick="showPage('new-booking')"><span class="nav-icon">＋</span> New Booking</div>
+      <div class="nav-item" onclick="showPage('new-guest')"><span class="nav-icon">◌</span> Register Guest</div>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- ── DASHBOARD ──────────────────────────────────────────────── -->
+    <div id="page-dashboard" class="page active">
+      <div class="page-title">Dashboard</div>
+      <div class="page-subtitle">HOTEL OPERATIONS OVERVIEW</div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total-rooms">7</div>
+          <div class="stat-label">Total Rooms</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-value" id="stat-available">5</div>
+          <div class="stat-label">Available</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-value" id="stat-reservations">3</div>
+          <div class="stat-label">Active Bookings</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-value" id="stat-revenue">₹84,000</div>
+          <div class="stat-label">Total Revenue</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Today's Check-ins</span>
+          <span class="badge badge-gold" id="checkin-badge">2 Expected</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Booking ID</th><th>Guest</th><th>Room</th><th>Type</th><th>Nights</th><th>Amount</th><th>Action</th></tr>
+          </thead>
+          <tbody id="today-checkins">
+            <tr><td><span style="color:var(--gold)">#1042</span></td><td>Arjun Sharma</td><td><span class="room-num">201</span></td><td>DELUXE</td><td>3</td><td class="price">₹13,500</td><td><button class="btn btn-gold btn-sm" onclick="doCheckIn(1042)">Check In</button></td></tr>
+            <tr><td><span style="color:var(--gold)">#1043</span></td><td>Priya Nair</td><td><span class="room-num">301</span></td><td>SUITE</td><td>2</td><td class="price">₹17,000</td><td><button class="btn btn-gold btn-sm" onclick="doCheckIn(1043)">Check In</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Recent Reservations</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Status</th><th>Amount</th></tr>
+          </thead>
+          <tbody id="recent-reservations">
+            <tr><td style="color:var(--gold)">#1041</td><td>Vikram Patel</td><td><span class="room-num">401</span></td><td>2026-04-10</td><td>2026-04-13</td><td><span class="badge badge-green">CHECKED_OUT</span></td><td class="price">₹54,000</td></tr>
+            <tr><td style="color:var(--gold)">#1042</td><td>Arjun Sharma</td><td><span class="room-num">201</span></td><td>2026-04-13</td><td>2026-04-16</td><td><span class="badge badge-gold">CONFIRMED</span></td><td class="price">₹13,500</td></tr>
+            <tr><td style="color:var(--gold)">#1043</td><td>Priya Nair</td><td><span class="room-num">301</span></td><td>2026-04-13</td><td>2026-04-15</td><td><span class="badge badge-gold">CONFIRMED</span></td><td class="price">₹17,000</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── ROOMS ───────────────────────────────────────────────────── -->
+    <div id="page-rooms" class="page">
+      <div class="page-title">Rooms</div>
+      <div class="page-subtitle">INVENTORY MANAGEMENT</div>
+
+      <div class="search-row">
+        <div class="form-group">
+          <label>Filter by Type</label>
+          <select id="roomFilter" onchange="filterRooms()">
+            <option value="">All Types</option>
+            <option>STANDARD</option><option>DELUXE</option><option>SUITE</option><option>PENTHOUSE</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Availability</label>
+          <select id="availFilter" onchange="filterRooms()">
+            <option value="">All</option>
+            <option value="yes">Available</option>
+            <option value="no">Occupied</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rooms-grid" id="rooms-grid"></div>
+    </div>
+
+    <!-- ── GUESTS ──────────────────────────────────────────────────── -->
+    <div id="page-guests" class="page">
+      <div class="page-title">Guests</div>
+      <div class="page-subtitle">GUEST REGISTRY</div>
+
+      <div class="search-row">
+        <div class="form-group">
+          <label>Search Guests</label>
+          <input type="text" id="guestSearch" placeholder="Name, email, or phone..." oninput="filterGuests()">
+        </div>
+        <button class="btn btn-primary" onclick="showPage('new-guest')">+ Register Guest</button>
+      </div>
+
+      <div class="card">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>ID Type</th><th>Address</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="guests-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── RESERVATIONS ────────────────────────────────────────────── -->
+    <div id="page-reservations" class="page">
+      <div class="page-title">Reservations</div>
+      <div class="page-subtitle">ALL BOOKINGS</div>
+
+      <div class="search-row">
+        <div class="form-group">
+          <label>Filter Status</label>
+          <select id="statusFilter" onchange="filterReservations()">
+            <option value="">All</option>
+            <option>PENDING</option><option>CONFIRMED</option>
+            <option>CHECKED_IN</option><option>CHECKED_OUT</option><option>CANCELLED</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="showPage('new-booking')">+ New Booking</button>
+      </div>
+
+      <div class="card">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Amount</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody id="reservations-table"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── NEW BOOKING ─────────────────────────────────────────────── -->
+    <div id="page-new-booking" class="page">
+      <div class="page-title">New Booking</div>
+      <div class="page-subtitle">CREATE RESERVATION</div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Reservation Details</span></div>
+        <div style="padding:28px">
+          <div class="form-grid" id="booking-form">
+            <div class="form-group">
+              <label>Guest</label>
+              <select id="b-guest">
+                <option value="">Select guest...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Room</label>
+              <select id="b-room" onchange="updatePrice()">
+                <option value="">Select room...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Check-in Date</label>
+              <input type="date" id="b-checkin" onchange="updatePrice()">
+            </div>
+            <div class="form-group">
+              <label>Check-out Date</label>
+              <input type="date" id="b-checkout" onchange="updatePrice()">
+            </div>
+            <div class="form-group">
+              <label>Number of Guests</label>
+              <input type="number" id="b-guests" min="1" max="10" value="1">
+            </div>
+            <div class="form-group">
+              <label>Estimated Total</label>
+              <input type="text" id="b-total" readonly placeholder="Select room + dates" style="background:var(--warm)">
+            </div>
+            <div class="form-group full">
+              <label>Special Requests</label>
+              <textarea id="b-special" placeholder="Early check-in, extra pillows, dietary requirements..."></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="submitBooking()">✦ Confirm Reservation</button>
+            <button class="btn btn-ghost" onclick="showPage('reservations')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NEW GUEST ───────────────────────────────────────────────── -->
+    <div id="page-new-guest" class="page">
+      <div class="page-title">Register Guest</div>
+      <div class="page-subtitle">NEW GUEST PROFILE</div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Personal Details</span></div>
+        <div style="padding:28px">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>First Name</label>
+              <input type="text" id="g-first" placeholder="Rahul">
+            </div>
+            <div class="form-group">
+              <label>Last Name</label>
+              <input type="text" id="g-last" placeholder="Mehta">
+            </div>
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="g-email" placeholder="rahul@example.com">
+            </div>
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input type="tel" id="g-phone" placeholder="9876543210">
+            </div>
+            <div class="form-group">
+              <label>ID Proof Type</label>
+              <select id="g-idtype">
+                <option>AADHAR</option>
+                <option>PASSPORT</option>
+                <option>DRIVING_LICENSE</option>
+                <option>PAN</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>ID Proof Number</label>
+              <input type="text" id="g-idnum" placeholder="1234-5678-9012">
+            </div>
+            <div class="form-group full">
+              <label>Address</label>
+              <textarea id="g-address" placeholder="Full address including city and state..."></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary" onclick="submitGuest()">✦ Register Guest</button>
+            <button class="btn btn-ghost" onclick="showPage('guests')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── MOCK DATA (mirrors DB) ─────────────────────────────────────────────────────
+const rooms = [
+  {id:1,num:'101',type:'STANDARD',price:2500,cap:2,amenities:'WiFi, TV, AC, Attached Bathroom',available:true},
+  {id:2,num:'102',type:'STANDARD',price:2500,cap:2,amenities:'WiFi, TV, AC, Attached Bathroom',available:true},
+  {id:3,num:'201',type:'DELUXE',  price:4500,cap:2,amenities:'WiFi, Smart TV, AC, Mini Bar, Balcony',available:false},
+  {id:4,num:'202',type:'DELUXE',  price:4500,cap:3,amenities:'WiFi, Smart TV, AC, Mini Bar, Balcony',available:true},
+  {id:5,num:'301',type:'SUITE',   price:8500,cap:4,amenities:'WiFi, Smart TV, AC, Jacuzzi, Living Room',available:false},
+  {id:6,num:'302',type:'SUITE',   price:8500,cap:4,amenities:'WiFi, Smart TV, AC, Jacuzzi, Living Room',available:true},
+  {id:7,num:'401',type:'PENTHOUSE',price:18000,cap:6,amenities:'WiFi, Home Theatre, AC, Full Bar, Private Pool',available:true},
+];
+
+const guests = [
+  {id:1,first:'Arjun', last:'Sharma', email:'arjun.sharma@email.com', phone:'9876543210',idType:'AADHAR',   idNum:'1234-5678-9012',address:'Chennai, Tamil Nadu'},
+  {id:2,first:'Priya', last:'Nair',   email:'priya.nair@email.com',   phone:'9876543211',idType:'PASSPORT', idNum:'P1234567',      address:'Kochi, Kerala'},
+  {id:3,first:'Vikram',last:'Patel',  email:'vikram.patel@email.com', phone:'9876543212',idType:'PAN',      idNum:'ABCDE1234F',    address:'Mumbai, Maharashtra'},
+];
+
+const reservations = [
+  {id:1041,guestId:3,roomId:7,checkIn:'2026-04-10',checkOut:'2026-04-13',nights:3,guests:2,amount:54000,status:'CHECKED_OUT',special:''},
+  {id:1042,guestId:1,roomId:3,checkIn:'2026-04-13',checkOut:'2026-04-16',nights:3,guests:2,amount:13500,status:'CONFIRMED',special:'Early check-in preferred'},
+  {id:1043,guestId:2,roomId:5,checkIn:'2026-04-13',checkOut:'2026-04-15',nights:2,guests:3,amount:17000,status:'CONFIRMED',special:''},
+];
+
+let nextResId  = 1044;
+let nextGuestId = 4;
+
+// ── PAGE NAVIGATION ───────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')?.includes(name)) n.classList.add('active');
+  });
+  if(name==='rooms')        renderRooms();
+  if(name==='guests')       renderGuests();
+  if(name==='reservations') renderReservations();
+  if(name==='new-booking')  populateBookingForm();
+}
+
+// ── RENDER ROOMS ──────────────────────────────────────────────────────────────
+function renderRooms(list) {
+  const grid = document.getElementById('rooms-grid');
+  const f1 = document.getElementById('roomFilter').value;
+  const f2 = document.getElementById('availFilter').value;
+  const data = (list||rooms).filter(r=>{
+    if(f1 && r.type!==f1) return false;
+    if(f2==='yes' && !r.available) return false;
+    if(f2==='no'  && r.available)  return false;
+    return true;
+  });
+  grid.innerHTML = data.map(r=>`
+    <div class="room-card">
+      <div class="room-avail ${r.available?'yes':'no'}"></div>
+      <div class="room-card-num">${r.num}</div>
+      <div class="room-card-type">${r.type} · Capacity: ${r.cap}</div>
+      <div class="room-card-price">₹${r.price.toLocaleString('en-IN')}<span style="font-size:11px;color:var(--muted)">/night</span></div>
+      <div class="room-card-amenities">${r.amenities}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge ${r.available?'badge-green':'badge-red'}">${r.available?'Available':'Occupied'}</span>
+        ${r.available?`<button class="btn btn-gold btn-sm" onclick="quickBook(${r.id})">Book Now</button>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+function filterRooms() { renderRooms(); }
+
+// ── RENDER GUESTS ─────────────────────────────────────────────────────────────
+function renderGuests(list) {
+  const kw = document.getElementById('guestSearch')?.value.toLowerCase()||'';
+  const data = (list||guests).filter(g=>
+    !kw || `${g.first} ${g.last} ${g.email} ${g.phone}`.toLowerCase().includes(kw));
+  document.getElementById('guests-table').innerHTML = data.map(g=>`
+    <tr>
+      <td style="color:var(--gold)">G#${g.id}</td>
+      <td><strong>${g.first} ${g.last}</strong></td>
+      <td>${g.email}</td>
+      <td>${g.phone}</td>
+      <td><span class="badge badge-gray">${g.idType}</span></td>
+      <td style="color:var(--muted);font-size:11px">${g.address}</td>
+      <td>
+        <div class="action-row">
+          <button class="btn btn-ghost btn-sm" onclick="viewGuestHistory(${g.id})">History</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+function filterGuests() { renderGuests(); }
+
+// ── RENDER RESERVATIONS ───────────────────────────────────────────────────────
+function renderReservations() {
+  const sf = document.getElementById('statusFilter').value;
+  const data = reservations.filter(r=>!sf||r.status===sf);
+  document.getElementById('reservations-table').innerHTML = data.map(r=>{
+    const g = guests.find(x=>x.id===r.guestId)||{};
+    const rm = rooms.find(x=>x.id===r.roomId)||{};
+    const badge = statusBadge(r.status);
+    return `<tr>
+      <td style="color:var(--gold)">#${r.id}</td>
+      <td>${g.first||''} ${g.last||''}</td>
+      <td><span class="room-num">${rm.num||''}</span></td>
+      <td>${r.checkIn}</td><td>${r.checkOut}</td>
+      <td>${r.nights}</td>
+      <td class="price">₹${r.amount.toLocaleString('en-IN')}</td>
+      <td><span class="badge ${badge.cls}">${r.status}</span></td>
+      <td>
+        <div class="action-row">
+          ${r.status==='CONFIRMED'?`<button class="btn btn-gold btn-sm" onclick="doCheckIn(${r.id})">Check In</button>`:''}
+          ${r.status==='CHECKED_IN'?`<button class="btn btn-primary btn-sm" onclick="doCheckOut(${r.id})">Check Out</button>`:''}
+          ${['PENDING','CONFIRMED'].includes(r.status)?`<button class="btn btn-ghost btn-sm" onclick="cancelRes(${r.id})">Cancel</button>`:''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function filterReservations() { renderReservations(); }
+
+function statusBadge(s){
+  return {
+    PENDING:    {cls:'badge-gray'},
+    CONFIRMED:  {cls:'badge-gold'},
+    CHECKED_IN: {cls:'badge-blue'},
+    CHECKED_OUT:{cls:'badge-green'},
+    CANCELLED:  {cls:'badge-red'},
+  }[s]||{cls:'badge-gray'};
+}
+
+// ── NEW BOOKING ───────────────────────────────────────────────────────────────
+function populateBookingForm() {
+  const gSel = document.getElementById('b-guest');
+  const rSel = document.getElementById('b-room');
+  gSel.innerHTML = '<option value="">Select guest...</option>' +
+    guests.map(g=>`<option value="${g.id}">${g.first} ${g.last} (${g.email})</option>`).join('');
+  rSel.innerHTML = '<option value="">Select room...</option>' +
+    rooms.filter(r=>r.available).map(r=>`<option value="${r.id}">${r.num} — ${r.type} · ₹${r.price}/night (cap:${r.cap})</option>`).join('');
+  const today = new Date().toISOString().split('T')[0];
+  const tomorrow = new Date(Date.now()+86400000).toISOString().split('T')[0];
+  document.getElementById('b-checkin').value  = today;
+  document.getElementById('b-checkout').value = tomorrow;
+  updatePrice();
+}
+
+function updatePrice() {
+  const roomId = parseInt(document.getElementById('b-room').value);
+  const ci = document.getElementById('b-checkin').value;
+  const co = document.getElementById('b-checkout').value;
+  if(!roomId||!ci||!co) { document.getElementById('b-total').value=''; return; }
+  const room = rooms.find(r=>r.id===roomId);
+  const nights = Math.max(0,(new Date(co)-new Date(ci))/(86400000));
+  document.getElementById('b-total').value = nights>0 ? `₹${(room.price*nights).toLocaleString('en-IN')} (${nights} night${nights>1?'s':''})` : 'Invalid dates';
+}
+
+function submitBooking() {
+  const guestId  = parseInt(document.getElementById('b-guest').value);
+  const roomId   = parseInt(document.getElementById('b-room').value);
+  const checkIn  = document.getElementById('b-checkin').value;
+  const checkOut = document.getElementById('b-checkout').value;
+  const numG     = parseInt(document.getElementById('b-guests').value)||1;
+  const special  = document.getElementById('b-special').value;
+
+  if(!guestId){ toast('Please select a guest','error'); return; }
+  if(!roomId) { toast('Please select a room','error');  return; }
+  if(!checkIn||!checkOut){ toast('Please select dates','error'); return; }
+  if(new Date(checkOut)<=new Date(checkIn)){ toast('Check-out must be after check-in','error'); return; }
+
+  const room = rooms.find(r=>r.id===roomId);
+  if(numG>room.cap){ toast(`Room capacity is ${room.cap} guests`,'error'); return; }
+
+  const nights = (new Date(checkOut)-new Date(checkIn))/86400000;
+  const amount = room.price * nights;
+  const g = guests.find(x=>x.id===guestId);
+
+  reservations.unshift({
+    id:nextResId++, guestId, roomId,
+    checkIn, checkOut, nights, guests:numG,
+    amount, status:'CONFIRMED', special
+  });
+  room.available = false;
+
+  toast(`✦ Booking #${nextResId-1} confirmed for ${g.first} ${g.last}!`);
+  showPage('reservations');
+}
+
+// ── GUEST REGISTRATION ────────────────────────────────────────────────────────
+function submitGuest() {
+  const first = document.getElementById('g-first').value.trim();
+  const last  = document.getElementById('g-last').value.trim();
+  const email = document.getElementById('g-email').value.trim();
+  const phone = document.getElementById('g-phone').value.trim();
+  const idType= document.getElementById('g-idtype').value;
+  const idNum = document.getElementById('g-idnum').value.trim();
+  const addr  = document.getElementById('g-address').value.trim();
+
+  if(!first||!last){ toast('Name is required','error'); return; }
+  if(!email){ toast('Email is required','error'); return; }
+  if(guests.find(g=>g.email===email)){ toast('Email already registered','error'); return; }
+
+  guests.push({id:nextGuestId++,first,last,email,phone,idType,idNum,address:addr});
+  ['g-first','g-last','g-email','g-phone','g-idnum','g-address'].forEach(id=>document.getElementById(id).value='');
+  toast(`✦ ${first} ${last} registered successfully!`);
+  showPage('guests');
+}
+
+// ── CHECK IN / OUT ────────────────────────────────────────────────────────────
+function doCheckIn(id) {
+  const r = reservations.find(x=>x.id===id);
+  if(!r) return;
+  r.status = 'CHECKED_IN';
+  toast(`✦ Reservation #${id} — Guest checked in`);
+  renderReservations();
+  // re-render today's check-ins if on dashboard
+  if(document.getElementById('page-dashboard').classList.contains('active'))
+    renderDashboard();
+}
+
+function doCheckOut(id) {
+  const r = reservations.find(x=>x.id===id);
+  if(!r) return;
+  r.status = 'CHECKED_OUT';
+  const room = rooms.find(x=>x.id===r.roomId);
+  if(room) room.available = true;
+  toast(`✦ Reservation #${id} — Guest checked out. Room now available.`);
+  renderReservations();
+}
+
+function cancelRes(id) {
+  if(!confirm(`Cancel reservation #${id}?`)) return;
+  const r = reservations.find(x=>x.id===id);
+  if(!r) return;
+  r.status = 'CANCELLED';
+  const room = rooms.find(x=>x.id===r.roomId);
+  if(room) room.available = true;
+  toast(`Reservation #${id} cancelled.`);
+  renderReservations();
+}
+
+function quickBook(roomId) {
+  showPage('new-booking');
+  setTimeout(()=>{
+    document.getElementById('b-room').value = roomId;
+    updatePrice();
+  },100);
+}
+
+function viewGuestHistory(guestId) {
+  showPage('reservations');
+  setTimeout(()=>{
+    document.getElementById('statusFilter').value='';
+    renderReservations();
+  },100);
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const available  = rooms.filter(r=>r.available).length;
+  const active     = reservations.filter(r=>['CONFIRMED','CHECKED_IN','PENDING'].includes(r.status)).length;
+  const revenue    = reservations.filter(r=>r.status!=='CANCELLED').reduce((s,r)=>s+r.amount,0);
+  document.getElementById('stat-total-rooms').textContent  = rooms.length;
+  document.getElementById('stat-available').textContent    = available;
+  document.getElementById('stat-reservations').textContent = active;
+  document.getElementById('stat-revenue').textContent      = '₹'+revenue.toLocaleString('en-IN');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className   = 'show '+(type==='error'?'error':'');
+  setTimeout(()=>t.className='',3000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+document.getElementById('headerDate').textContent =
+  new Date().toLocaleDateString('en-IN',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+
+renderDashboard();
+</script>
+</body>
+</html>
